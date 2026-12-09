@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexus Schooling System</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#283a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexus">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a school's own office register — confident, warm, orderly; built for a campus head at 8 am on a phone.
+   IDEA: the Nexus mark — two bands, navy and green, crossing; the app's chrome is the navy band, every "done" is the green one.
+   PICTURE: the working surfaces themselves: roster with big status pills, class table with live totals, diary page that looks like the printed PDF.
+   COLOUR and TYPE: navy #283a8a dominant, green #048b4c for success, white paper; Plus Jakarta Sans throughout.
+   LAYOUT: navy header with logo tile, campus and date; tabs; one working column up to 1100px; stacks on phones. */
+:root{color-scheme:light dark;
+--navy:#283a8a;--navy2:#1d2b6b;--green:#048b4c;--greenL:light-dark(#e3f4eb,#0f2e20);
+--bg:light-dark(#f4f6fb,#0d1020);--card:light-dark(#ffffff,#161a2e);--line:light-dark(#e1e5ef,#262b45);
+--ink:light-dark(#151a30,#eef0f8);--mute:light-dark(#5b6382,#9aa2c0);
+--red:#d93a2f;--redL:light-dark(#fde8e6,#3a1714);--amber:#e59a00;--amberL:light-dark(#fff3d6,#3a2c08);--blueL:light-dark(#e7eafa,#1d2448)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:800;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #6f86ff;outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(3.5vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{text-decoration:none;color:inherit}
+.note{color:var(--mute);font-size:14px}
+input.f,select.f,textarea.f{min-height:44px;width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+textarea.f{min-height:64px;resize:vertical}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:
+ linear-gradient(135deg,var(--navy) 0 50%,var(--navy2) 50% 100%)}
+.lg{width:min(420px,100%);background:var(--card);border-radius:22px;padding:30px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35);text-align:center}
+.lg img{width:120px;height:auto;display:block;margin:0 auto 14px;border-radius:6px}
+.lg h1{font-size:24px;color:var(--ink)}
+.lg .tag{color:var(--green);font-weight:700;letter-spacing:.02em;font-size:14px;margin:4px 0 22px}
+.lg form{display:grid;gap:12px;text-align:left}
+.lg label{font-weight:600;font-size:14px}
+#lgErr{color:var(--red);font-size:14px;min-height:20px;text-align:center}
+</style>
+<section id="login" hidden>
+  <div class="lg">
+    <img src="logo-full.png" alt="Nexus — A Caring Institution" width="120" height="182">
+    <h1>Nexus Schooling System</h1>
+    <div class="tag">Staff Attendance &amp; Daily Diary</div>
+    <form id="lgForm">
+      <label for="lgUser">Username</label>
+      <input class="f" id="lgUser" autocomplete="username" autocapitalize="none" required>
+      <label for="lgPw">Password</label>
+      <input class="f" id="lgPw" type="password" autocomplete="current-password" required>
+      <div id="lgErr" role="alert"></div>
+      <button class="btn pri" id="lgBtn">Log in</button>
+    </form>
+    <p class="note" style="margin-bottom:0">Campus heads: use the username and password given by the administrator.</p>
+  </div>
+</section>
+
+<style>
+header.top{background:linear-gradient(100deg,var(--navy2),var(--navy) 60%);color:#fff;position:relative;overflow:hidden}
+header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:260px;height:260px;border-radius:50%;border:38px solid rgba(4,139,76,.35);pointer-events:none}
+.bar{display:flex;align-items:center;gap:14px;padding-top:14px;padding-bottom:14px;position:relative;z-index:1;flex-wrap:wrap}
+.tile{width:46px;height:58px;background:#fff;border-radius:10px;display:grid;place-items:center;flex:none}
+.tile img{width:36px;height:auto}
+.brand b{display:block;font-size:18px;font-weight:800;letter-spacing:.01em}
+.brand span{font-size:13px;opacity:.8}
+.bar .sp{flex:1}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who select{min-height:40px;border-radius:10px;border:0;padding:0 10px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;max-width:240px}
+.who select option{color:#111}
+.who .btn{min-height:40px;background:rgba(255,255,255,.12);border-color:transparent;color:#fff;padding:0 12px}
+.datebar{display:flex;align-items:center;gap:8px;padding-bottom:12px;position:relative;z-index:1;flex-wrap:wrap}
+.datebar .btn{min-height:40px;background:rgba(255,255,255,.12);border-color:transparent;color:#fff;padding:0 12px}
+.datebar input{min-height:40px;border-radius:10px;border:0;padding:0 10px;background:#fff;color:#111;font-size:16px}
+.datebar .dl{font-weight:700;font-size:17px;margin-right:6px}
+.tabs{display:flex;gap:2px;overflow-x:auto;position:relative;z-index:1;scrollbar-width:none}
+.tabs a{flex:none;color:rgba(255,255,255,.78);text-decoration:none;font-weight:600;padding:11px 15px;border-radius:12px 12px 0 0;font-size:15px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+#status{font-size:13px;opacity:.85;min-height:18px}
+@media(max-width:600px){.bar{flex-wrap:nowrap;gap:10px;padding-top:10px;padding-bottom:10px}.tile{width:38px;height:48px}.tile img{width:30px}.brand b{font-size:15px}.brand span{font-size:12px}
+ .who{flex-wrap:nowrap;gap:6px}.who .btn{padding:0 10px;font-size:14px}.who select{max-width:130px;font-size:14px}.bar .sp{display:none}.brand{flex:1}
+ .datebar{gap:6px}.datebar .dl{display:none}.datebar input{flex:1;min-width:0}#status{flex-basis:100%;order:9}
+ .st button{font-size:13px;white-space:nowrap}}
+</style>
+<div id="app" hidden>
+<header class="top">
+  <div class="wrap bar">
+    <div class="tile"><img src="logo.png" alt="Nexus logo" width="36" height="53"></div>
+    <div class="brand"><b>Nexus Schooling System</b><span id="campusName">—</span></div>
+    <div class="sp"></div>
+    <div class="who">
+      <select id="campusSel" aria-label="Campus" hidden></select>
+      <button class="btn" id="install" hidden>Install app</button>
+      <button class="btn" id="refresh" title="Load latest">↻</button>
+      <button class="btn" id="logout">Log out</button>
+    </div>
+  </div>
+  <div class="wrap datebar">
+    <span class="dl" id="dateLabel">Today</span>
+    <button class="btn" id="dPrev" aria-label="Previous day">‹</button>
+    <input type="date" id="dPick" aria-label="Date">
+    <button class="btn" id="dNext" aria-label="Next day">›</button>
+    <button class="btn" id="dToday">Today</button>
+    <span id="status" role="status"></span>
+  </div>
+  <nav class="wrap tabs" aria-label="Sections">
+    <a href="#home">Dashboard</a><a href="#teachers">Teachers</a><a href="#students">Students</a><a href="#diary">Daily diary</a><a href="#reports">Monthly reports</a><a href="#settings">Settings</a>
+  </nav>
+</header>
+
+<main class="wrap" style="padding-top:20px;padding-bottom:60px">
+
+<style>
+.banner{padding:12px 16px;border-radius:12px;background:var(--amberL);margin-bottom:16px;font-weight:600}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-bottom:18px}
+.kp .card{position:relative;overflow:hidden}
+.kp b{display:block;font-size:clamp(30px,4vw,40px);font-weight:800;line-height:1.1}
+.kp .lbl{font-weight:600}
+.kp .sub{font-size:14px;color:var(--mute)}
+.meter{height:10px;border-radius:6px;background:var(--line);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);border-radius:6px}
+.kp a{color:inherit}
+.ov table{width:100%;border-collapse:collapse;font-size:15px}
+.ov th,.ov td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ov th{font-size:13px;color:var(--mute);font-weight:600}
+.ov td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700}
+.pill.ok{background:var(--greenL);color:var(--green)}.pill.no{background:var(--redL);color:var(--red)}.pill.mid{background:var(--amberL);color:#8a5b00}
+</style>
+<section data-v="home">
+  <div id="homeBanner" class="banner" hidden></div>
+  <div id="homeCampus">
+    <div class="kp">
+      <div class="card"><div class="lbl">Teachers present</div><b id="kT">–</b><div class="sub" id="kTs"></div><div class="meter"><i id="kTm" style="width:0"></i></div></div>
+      <div class="card"><div class="lbl">Students present</div><b id="kS">–</b><div class="sub" id="kSs"></div><div class="meter"><i id="kSm" style="width:0"></i></div></div>
+      <div class="card"><div class="lbl">Diaries uploaded</div><b id="kD">–</b><div class="sub" id="kDs"></div><div class="meter"><i id="kDm" style="width:0"></i></div></div>
+    </div>
+    <div class="card" id="todo"></div>
+  </div>
+  <div id="homeAll" class="card ov" hidden>
+    <h2 style="font-size:22px;margin-bottom:4px">All campuses</h2>
+    <p class="note" id="ovNote" style="margin-top:0"></p>
+    <div class="scroll" style="overflow-x:auto"><table id="ovTable"></table></div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.tally{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;font-size:15px}
+.tally b{font-size:20px;margin-right:4px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.roster .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.roster .row:last-child{border-bottom:0}
+.nm b{display:block;font-weight:700}.nm span{font-size:14px;color:var(--mute)}
+.st{display:flex;gap:6px;flex-wrap:wrap}
+.st button{min-height:44px;min-width:76px;border-radius:24px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px;padding:0 12px}
+.st button[aria-pressed=true]{color:#fff;border-color:transparent}
+.st button[data-s=P][aria-pressed=true]{background:var(--green)}
+.st button[data-s=A][aria-pressed=true]{background:var(--red)}
+.st button[data-s=SL][aria-pressed=true]{background:var(--navy)}
+.st button[data-s=HD][aria-pressed=true]{background:var(--amber);color:#1b1200}
+.rm{grid-column:1/-1}
+.empty{padding:28px;text-align:center;border:1.5px dashed var(--line);border-radius:14px}
+@media(max-width:640px){.roster .row{grid-template-columns:1fr}.st button{flex:1;min-width:0;padding:0 6px}}
+</style>
+<section data-v="teachers" hidden>
+  <div class="tools">
+    <h2 style="font-size:24px;flex:1 1 220px">Teacher attendance</h2>
+    <button class="btn grn" id="allP">Mark all unmarked present</button>
+  </div>
+  <div class="tally" id="tTally"></div>
+  <div class="card roster" id="roster"></div>
+  <p class="note">Saves automatically. Add or remove teachers in Settings.</p>
+</section>
+
+<style>
+.ct{width:100%;border-collapse:collapse;font-size:15px}
+.ct th,.ct td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ct th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+.ct td.n,.ct th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct input.num{width:84px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--card);font-size:16px}
+.ct input.rmk{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);width:100%;min-width:140px;font-size:16px}
+.ct tfoot td{font-weight:800;border-bottom:0}
+.ct .cls{font-weight:700;white-space:nowrap}
+@media(max-width:640px){.ct thead{display:none}.ct tr{display:grid;grid-template-columns:.8fr 1.2fr .8fr .7fr;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.ct td.w input{min-height:40px}.ct td{border:0;padding:0;display:flex;flex-direction:column;gap:2px}.ct td::before{content:attr(data-l);font-size:12px;color:var(--mute);font-weight:600}.ct td.cls,.ct td.w{grid-column:1/-1}.ct td.n{text-align:left}.ct input.num{width:100%}.ct tfoot tr{border:0}}
+</style>
+<section data-v="students" hidden>
+  <div class="tools"><h2 style="font-size:24px;flex:1 1 220px">Students: classroom attendance</h2></div>
+  <div class="tally" id="sTally"></div>
+  <div class="card" style="overflow-x:auto"><table class="ct" id="clsTable"></table></div>
+  <p class="note">Enter how many students are absent; present is worked out from the class strength. Set each class's total strength and sections in Settings.</p>
+</section>
+
+<style>
+.dgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.clist{display:flex;flex-direction:column;gap:4px;max-height:70vh;overflow:auto}
+.clist button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:44px;border:0;background:transparent;border-radius:10px;padding:0 12px;font-weight:600}
+.clist button[aria-current=true]{background:var(--blueL);color:var(--navy)}
+.clist .ok{color:var(--green);font-weight:800}
+.paper{border-top:6px solid var(--navy)}
+.phead{display:flex;gap:14px;align-items:center;border-bottom:2px solid var(--green);padding-bottom:12px;margin-bottom:14px}
+.phead img{width:44px;height:auto}
+.phead b{display:block;font-size:18px}.phead span{font-size:14px;color:var(--mute)}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:start;padding:12px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;margin-bottom:10px;background:light-dark(#fafbfe,#12162a)}
+.erow [data-k=subject]{font-weight:700}
+.erow [data-k=classwork]{grid-column:1}.erow [data-k=homework]{grid-column:2/4}
+.erow .x{min-height:44px;border:0;background:transparent;font-size:22px;color:var(--mute)}
+.ehead{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chips button{min-height:36px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:14px;font-weight:600}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:860px){.dgrid{grid-template-columns:1fr}.clist{flex-direction:row;overflow-x:auto;max-height:none}.clist button{flex:none;border:1.5px solid var(--line)}}
+@media(max-width:700px){.erow{grid-template-columns:minmax(0,1fr) 40px}.erow [data-k=teacher]{grid-column:1}.erow textarea,.erow [data-k=homework],.erow [data-k=classwork]{grid-column:1/-1}.erow .x{grid-row:1;grid-column:2}}
+</style>
+<section data-v="diary" hidden>
+  <div class="tools">
+    <h2 style="font-size:24px;flex:1 1 220px">Daily diary</h2>
+    <button class="btn" id="pdfAll">⤓ All classes (PDF)</button>
+  </div>
+  <div class="dgrid">
+    <div class="card" style="padding:10px"><div class="clist" id="clist"></div></div>
+    <div class="card paper" id="dEditor"></div>
+  </div>
+</section>
+
+<style>
+.rtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.rtabs button{min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+.rtabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.reg{border-collapse:collapse;font-size:14px;width:100%}
+.reg th,.reg td{padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+.reg th{font-size:12px;color:var(--mute);font-weight:600}
+.reg td.n,.reg th.n{text-align:right;font-variant-numeric:tabular-nums}
+.reg td.c{text-align:center;font-weight:700;font-size:12px}
+.reg td.c.P{color:var(--green)}.reg td.c.A{color:var(--red)}.reg td.c.SL{color:var(--navy)}.reg td.c.HD{color:#a66f00}.reg td.c.off{color:var(--mute);font-weight:400}
+.reg .stk{position:sticky;left:0;background:var(--card)}
+</style>
+<section data-v="reports" hidden>
+  <div class="tools">
+    <h2 style="font-size:24px;flex:1 1 220px" id="repTitle">Monthly reports</h2>
+    <input type="month" class="f" id="mPick" style="width:auto" aria-label="Month">
+    <button class="btn pri" id="xlsx">⤓ Excel</button>
+  </div>
+  <div class="rtabs" role="group" aria-label="Report"><button data-r="t" aria-pressed="true">Teachers register</button><button data-r="s" aria-pressed="false">Student attendance</button><button data-r="d" aria-pressed="false">Diary record</button></div>
+  <div class="kp" id="repKp"></div>
+  <div class="card" style="overflow-x:auto"><table class="reg" id="repTable"></table></div>
+  <p class="note" id="repNote"></p>
+</section>
+
+<style>
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.sgrid h3{font-size:19px;margin-bottom:10px}
+.addf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.addf input{flex:1 1 140px}
+.li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.li:last-child{border-bottom:0}
+.li .g{flex:1 1 160px}.li .g span{display:block;font-size:13px;color:var(--mute)}
+.li button{min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:14px;font-weight:600}
+.li input{min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);font-size:16px}
+.li.off{opacity:.55}
+.secret{font-family:ui-monospace,monospace;background:var(--greenL);padding:8px 12px;border-radius:10px;font-weight:700;display:inline-block;margin-top:6px}
+</style>
+<section data-v="settings" hidden>
+  <div class="sgrid">
+    <div class="card" id="setClasses"></div>
+    <div class="card" id="setStaff"></div>
+    <div class="card" id="setHol"></div>
+    <div class="card" id="setUsers"></div>
+    <div class="card" id="setPw">
+      <h3>Change my password</h3>
+      <form id="pwForm" style="display:grid;gap:10px">
+        <input class="f" type="password" id="pwOld" placeholder="Current password" autocomplete="current-password" required>
+        <input class="f" type="password" id="pwNew" placeholder="New password (8+ characters)" autocomplete="new-password" minlength="8" required>
+        <button class="btn pri">Change password</button>
+        <div class="note" id="pwMsg" role="status"></div>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<script src="jspdf.umd.min.js" defer></script>
+<script src="jspdf.plugin.autotable.min.js" defer></script>
+<script src="xlsx.mini.min.js" defer></script>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbyf7_VjK8kkBRT6NRCYoxGLJoN5_I1703zyQRm_XTf0JM7v6OvCLsahiemqzFu3z4u3/exec';
+const SCHOOL='Nexus Schooling System', TAG='A Caring Institution';
+const ST=[['P','Present'],['A','Absent'],['SL','Sick leave'],['HD','Half day']];
+const SN=Object.fromEntries(ST);
+const SUBJECTS=['English','Urdu','Mathematics','Science','Islamiat','Social Studies','Computer','Sindhi','General Knowledge','Drawing','Physics','Chemistry','Biology','Pakistan Studies','Activity'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const isSun=s=>parse(s).getDay()===0;
+const fmtDay=s=>parse(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtShort=s=>parse(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const fmtMon=m=>parse(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const daysIn=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+
+let S={token:store.get('nx.token')||'',me:null,campuses:[],campusId:'',date:today(),month:today().slice(0,7),d:null,ready:false,ov:null,rep:'t',dClass:''};
+try{S.me=JSON.parse(store.get('nx.me')||'null');S.campuses=JSON.parse(store.get('nx.campuses')||'[]')}catch(e){}
+const pend={staff:{},cls:{},diary:{}};let chain=Promise.resolve(),timers={};
+
+function status(t){$('#status').textContent=t}
+const isAdmin=()=>S.me&&S.me.role==='admin';
+const campusName=id=>(S.campuses.find(c=>c.id===id)||{}).name||'';
+const clsName=c=>c.name+(c.section?' – '+c.section:'');
+const activeClasses=()=>(S.d?S.d.classes:[]).filter(c=>c.active).sort((a,b)=>a.order-b.order||clsName(a).localeCompare(clsName(b)));
+const activeStaff=()=>(S.d?S.d.staff:[]).filter(s=>s.active).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name));
+const holiday=d=>S.d&&S.d.holidays[d]||(S.ov&&S.ov.holidays&&S.ov.holidays[d])||'';
+const staffFor=d=>pend.staff[d]||(S.d&&S.d.staffAtt[d])||{};
+const clsFor=d=>pend.cls[d]||(S.d&&S.d.classAtt[d])||{};
+const diaryFor=(d,c)=>{const k=d+'|'+c;return pend.diary[k]||(S.d&&S.d.diary[d]&&S.d.diary[d][c])||null};
+
+async function api(action,extra){
+  const body={action,token:S.token,campusId:S.campusId,month:S.month,...extra};
+  let r;
+  try{r=await fetch(API,{method:'POST',body:JSON.stringify(body)})}catch(e){throw new Error(navigator.onLine?'Cannot reach the server':'You are offline')}
+  const j=await r.json();
+  if(!j.ok){if(j.error==='SESSION'){logout(j.message);throw new Error('Session ended')}throw new Error(j.error||'Request failed')}
+  return j;
+}
+function apply(j){if(!j||!j.classes)return;if(j.campusId!==S.campusId||j.month!==S.month)return;S.d=j;S.ready=true;if(j.campuses)S.campuses=j.campuses;
+  store.set('nx.cache.'+S.campusId+'.'+S.month,JSON.stringify(j));render()}
+
+async function load(){
+  if(!S.token)return;
+  if(!S.campusId){S.d=null;S.ready=false;return loadOverview()}
+  const key=S.campusId+'.'+S.month;
+  if(!S.d||S.d.campusId!==S.campusId||S.d.month!==S.month){S.ready=false;try{const c=JSON.parse(store.get('nx.cache.'+key)||'null');S.d=c}catch(e){S.d=null}}
+  render();status('Loading…');
+  try{apply(await api('bootstrap'));status(Object.keys(timers).length?'Saving…':'Up to date')}
+  catch(e){status(e.message+(S.d?'. Showing last saved copy.':''))}
+  if(isAdmin())loadOverview(true);
+}
+async function loadOverview(quiet){
+  if(!isAdmin())return;
+  if(!quiet)status('Loading…');
+  try{S.ov=await api('overview',{date:S.date});if(!quiet)status('Up to date');render()}catch(e){if(!quiet)status(e.message)}
+}
+
+/* ---------- login ---------- */
+$('#lgForm').addEventListener('submit',async e=>{e.preventDefault();$('#lgErr').textContent='';$('#lgBtn').disabled=true;$('#lgBtn').textContent='Checking…';
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'login',username:$('#lgUser').value,password:$('#lgPw').value})});const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'Login failed');
+    S.token=j.token;S.me=j.me;S.campuses=j.campuses;store.set('nx.token',j.token);store.set('nx.me',JSON.stringify(j.me));store.set('nx.campuses',JSON.stringify(j.campuses));
+    $('#lgPw').value='';start()}
+  catch(err){$('#lgErr').textContent=err.message==='Failed to fetch'?'Cannot reach the server. Check your internet.':err.message}
+  finally{$('#lgBtn').disabled=false;$('#lgBtn').textContent='Log in'}});
+function logout(msg){S.token='';S.me=null;S.d=null;S.ov=null;store.del('nx.token');store.del('nx.me');$('#app').hidden=true;$('#login').hidden=false;$('#lgErr').textContent=msg||''}
+$('#logout').onclick=()=>logout('');
+
+function start(){
+  if(!S.token||!S.me){$('#login').hidden=false;$('#app').hidden=true;return}
+  $('#login').hidden=true;$('#app').hidden=false;
+  const sel=$('#campusSel');
+  if(isAdmin()){sel.hidden=false;S.campusId=store.get('nx.campus')||'';
+    sel.innerHTML='<option value="">All campuses</option>'+S.campuses.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.value=S.campusId}
+  else{sel.hidden=true;S.campusId=S.me.campusId}
+  route();load();
+}
+$('#campusSel').onchange=e=>{S.campusId=e.target.value;store.set('nx.campus',S.campusId);S.d=null;S.dClass='';load();route()};
+
+/* ---------- routing and dates ---------- */
+const VIEWS=['home','teachers','students','diary','reports','settings'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  document.querySelectorAll('section[data-v]').forEach(s=>s.hidden=s.dataset.v!==v);
+  document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  render();
+}
+function setDate(d){if(!d)return;S.date=d;const m=d.slice(0,7);if(m!==S.month){S.month=m;load()}else if(isAdmin())loadOverview(true);render()}
+$('#dPrev').onclick=()=>setDate(addDays(S.date,-1));$('#dNext').onclick=()=>setDate(addDays(S.date,1));$('#dToday').onclick=()=>setDate(today());
+$('#dPick').onchange=e=>setDate(e.target.value);
+$('#refresh').onclick=()=>load();
+window.addEventListener('hashchange',route);
+document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender)render()},0));
+
+let deferRender=false;
+function render(){
+  if(!S.me)return;
+  const a=document.activeElement;
+  if(a&&a.matches('main input:not([type=month]):not([type=date]), main textarea')&&a.closest('section[data-v]:not([hidden])')){deferRender=true;$('#campusName').textContent=S.campusId?campusName(S.campusId):'All campuses';return}
+  deferRender=false;
+  $('#campusName').textContent=S.campusId?campusName(S.campusId):'All campuses';
+  $('#dateLabel').textContent=S.date===today()?'Today':fmtShort(S.date);$('#dPick').value=S.date;
+  const v=location.hash.slice(1)||'home';
+  ({home:rHome,teachers:rTeachers,students:rStudents,diary:rDiary,reports:rReports,settings:rSettings}[v]||rHome)();
+}
+const needCampus=el=>{if(S.campusId)return false;el.innerHTML='<div class="empty"><b>Choose a campus</b><br>Use the campus list at the top to open one campus.</div>';return true};
+const offBanner=d=>holiday(d)?'Holiday: '+holiday(d):isSun(d)?'Sunday':'';
+
+/* ---------- dashboard ---------- */
+function rHome(){
+  const b=$('#homeBanner'),off=offBanner(S.date);b.hidden=!off;b.textContent=off?off+'. No marking needed unless the campus was open.':'';
+  $('#homeAll').hidden=!!S.campusId;$('#homeCampus').hidden=!S.campusId;
+  if(!S.campusId){rOverview();return}
+  if(!S.d){$('#todo').innerHTML='<div class="note">Loading…</div>';return}
+  const st=activeStaff(),sm=staffFor(S.date),cl=activeClasses(),cm=clsFor(S.date);
+  let p=0,hd=0,mk=0;st.forEach(s=>{const k=sm[s.id]&&sm[s.id].s;if(k){mk++;if(k==='P')p++;if(k==='HD')hd++}});
+  $('#kT').textContent=(p+hd)+' / '+st.length;$('#kTs').textContent=st.length?(mk<st.length?(st.length-mk)+' not marked yet':'All marked')+(hd?' · '+hd+' half day':''):'Add teachers in Settings';$('#kTm').style.width=pct(p+hd,st.length)+'%';
+  let str=0,est=0,pr=0,cm2=0;cl.forEach(c=>{const r=cm[c.id];if(r){cm2++;est+=r.st;str+=r.st;pr+=r.p}else str+=c.strength});
+  $('#kS').textContent=cm2?pr+' / '+est:'–';$('#kSs').textContent=cl.length?cm2+' of '+cl.length+' classes entered'+(cm2?' · '+pct(pr,est)+'% present':'')+' · total strength '+str:'Add classes in Settings';$('#kSm').style.width=pct(pr,est)+'%';
+  const dd=cl.filter(c=>{const x=diaryFor(S.date,c.id);return x&&(x.entries.length||x.note)}).length;
+  $('#kD').textContent=dd+' / '+cl.length;$('#kDs').textContent=dd<cl.length?(cl.length-dd)+' classes still to upload':'All classes done';$('#kDm').style.width=pct(dd,cl.length)+'%';
+  const items=[];
+  if(!st.length)items.push(['Add your teachers','#settings']);else if(mk<st.length)items.push(['Mark '+(st.length-mk)+' teacher'+(st.length-mk>1?'s':''),'#teachers']);
+  if(cl.some(c=>!c.strength))items.push(['Set student strength for '+cl.filter(c=>!c.strength).length+' classes','#settings']);
+  if(cm2<cl.length)items.push(['Enter absentees for '+(cl.length-cm2)+' classes','#students']);
+  if(dd<cl.length)items.push(['Upload diary for '+(cl.length-dd)+' classes','#diary']);
+  $('#todo').innerHTML='<h3 style="font-size:19px;margin-bottom:8px">'+(items.length?'To do for '+esc(S.date===today()?'today':fmtShort(S.date)):'Everything is done for '+esc(S.date===today()?'today':fmtShort(S.date))+' ✓')+'</h3>'+items.map(([t,h])=>`<a class="btn" style="margin:4px 6px 4px 0" href="${h}">${esc(t)} →</a>`).join('');
+}
+function rOverview(){
+  const o=S.ov;$('#ovNote').textContent='Status for '+fmtDay(S.date)+'. Choose a campus at the top to open it.';
+  if(!o){$('#ovTable').innerHTML='<tr><td class="note">Loading…</td></tr>';return}
+  const pill=(a,b)=>`<span class="pill ${!b?'':a>=b?'ok':a?'mid':'no'}">${a} / ${b}</span>`;
+  let T={staff:0,on:0,str:0,pr:0,cls:0,dia:0};
+  const rows=o.campuses.map(c=>{const s=o.stats[c.id]||{};const on=(s.P||0)+(s.HD||0);T.staff+=s.staff;T.on+=on;T.str+=s.strength;T.pr+=s.present;T.cls+=s.classes;T.dia+=s.diaries;
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${pill(s.staffMarked,s.staff)}</td><td class="n">${on}</td><td class="n">${s.A||0}</td><td class="n">${s.SL||0}</td><td class="n">${s.HD||0}</td><td class="n">${s.classesMarked?s.present+' / '+(s.present+s.absent):'–'}</td><td class="n">${s.strength}</td><td>${pill(s.diaries,s.classes)}</td><td><button class="btn" style="min-height:36px" data-open="${esc(c.id)}">Open</button></td></tr>`}).join('');
+  $('#ovTable').innerHTML=`<thead><tr><th>Campus</th><th>Teachers marked</th><th class="n">Present</th><th class="n">Absent</th><th class="n">Sick</th><th class="n">Half day</th><th class="n">Students present</th><th class="n">Strength</th><th>Diaries</th><th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>All campuses</b></td><td></td><td class="n"><b>${T.on} / ${T.staff}</b></td><td></td><td></td><td></td><td class="n"><b>${T.pr}</b></td><td class="n"><b>${T.str}</b></td><td><b>${T.dia} / ${T.cls}</b></td><td></td></tr></tfoot>`;
+}
+$('#ovTable').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){$('#campusSel').value=b.dataset.open;$('#campusSel').onchange({target:{value:b.dataset.open}})}});
+
+/* ---------- teachers ---------- */
+function rTeachers(){
+  const el=$('#roster');if(needCampus(el)){$('#tTally').innerHTML='';return}
+  const st=activeStaff(),m=staffFor(S.date);
+  const c={P:0,A:0,SL:0,HD:0};let un=0;st.forEach(s=>{const k=m[s.id]&&m[s.id].s;k?c[k]++:un++});
+  const col={P:'var(--green)',A:'var(--red)',SL:'var(--navy)',HD:'var(--amber)'};
+  $('#tTally').innerHTML=ST.map(([k,n])=>`<span><i class="dot" style="background:${col[k]}"></i><b>${c[k]}</b>${n}</span>`).join('')+`<span><b>${un}</b>Not marked</span>`;
+  $('#allP').disabled=!S.ready;
+  if(!st.length){el.innerHTML='<div class="empty"><b>No teachers yet.</b><br><a href="#settings">Add your teachers in Settings</a>.</div>';return}
+  el.innerHTML=st.map(s=>{const e=m[s.id]||{};return `<div class="row" data-id="${esc(s.id)}"><div class="nm"><b>${esc(s.name)}</b><span>${esc(s.designation)}</span></div>
+    <div class="st" role="group" aria-label="Attendance for ${esc(s.name)}">${ST.map(([k,n])=>`<button data-s="${k}" aria-pressed="${e.s===k}" ${S.ready?'':'disabled'}>${n}</button>`).join('')}</div>
+    ${e.s?`<input class="f rm" data-f="r" value="${esc(e.r||'')}" placeholder="Remarks (optional)" aria-label="Remarks for ${esc(s.name)}">`:''}</div>`}).join('');
+}
+function editStaff(fn){if(!S.ready)return;const d=S.date,m=JSON.parse(JSON.stringify(staffFor(d)));fn(m);pend.staff[d]=m;render();queue('staff|'+d,()=>api('saveStaffDay',{date:d,marks:m}),()=>{if(pend.staff[d]===m)delete pend.staff[d]},800)}
+$('#roster').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const id=b.closest('.row').dataset.id,k=b.dataset.s;editStaff(m=>{if(m[id]&&m[id].s===k)delete m[id];else m[id]={s:k,r:(m[id]&&m[id].r)||''}})});
+$('#roster').addEventListener('input',e=>{if(e.target.dataset.f!=='r')return;const id=e.target.closest('.row').dataset.id,v=e.target.value.trim();editStaff(m=>{if(m[id])m[id].r=v})});
+$('#allP').onclick=()=>editStaff(m=>activeStaff().forEach(s=>{if(!m[s.id])m[s.id]={s:'P',r:''}}));
+
+function queue(key,fn,done,delay){
+  clearTimeout(timers[key]);status('Saving…');
+  timers[key]=setTimeout(()=>{delete timers[key];chain=chain.then(fn).then(j=>{done();apply(j);if(!Object.keys(timers).length)status('All changes saved ✓')}).catch(err=>status('Not saved: '+err.message+'. Your entries are still on screen; tap ↻ to retry.'))},delay);
+}
+
+/* ---------- students ---------- */
+function rStudents(){
+  const el=$('#clsTable');if(needCampus(el)){$('#sTally').innerHTML='';return}
+  const cl=activeClasses(),m=clsFor(S.date);
+  if(!cl.length){el.innerHTML='<tr><td><div class="empty">No classes. Add them in <a href="#settings">Settings</a>.</div></td></tr>';return}
+  let T={st:0,p:0,a:0,done:0};
+  const rows=cl.map(c=>{const r=m[c.id];const st=r?r.st:c.strength,a=r?r.a:'',p=r?r.p:'';if(r){T.done++;T.p+=r.p;T.a+=r.a}T.st+=st;
+    return `<tr data-id="${esc(c.id)}"><td class="cls" data-l="">${esc(clsName(c))}</td><td class="n" data-l="Strength">${st||'<a href="#settings" class="note">set</a>'}</td>
+    <td class="n" data-l="Absent"><input class="num" type="number" inputmode="numeric" min="0" max="${st}" data-f="a" value="${a}" placeholder="0" aria-label="Absent in ${esc(clsName(c))}" ${S.ready&&st?'':'disabled'}></td>
+    <td class="n" data-l="Present"><b>${p===''?'–':p}</b></td><td class="n" data-l="Attendance">${r?pct(r.p,r.st)+'%':'–'}</td>
+    <td class="w" data-l=""><input class="rmk" data-f="r" value="${esc(r?r.r:'')}" placeholder="Remarks" aria-label="Remarks for ${esc(clsName(c))}" ${S.ready&&st?'':'disabled'}></td></tr>`}).join('');
+  el.innerHTML=`<thead><tr><th>Class</th><th class="n">Strength</th><th class="n">Absent</th><th class="n">Present</th><th class="n">%</th><th>Remarks</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td class="cls" data-l="">Total</td><td class="n" data-l="Strength">${T.st}</td><td class="n" data-l="Absent">${T.a}</td><td class="n" data-l="Present">${T.p}</td><td class="n" data-l="Attendance">${T.done?pct(T.p,T.p+T.a)+'%':'–'}</td><td class="w" data-l="">${T.done} of ${cl.length} classes entered</td></tr></tfoot>`;
+  $('#sTally').innerHTML=`<span><b>${T.p}</b>present</span><span><b>${T.a}</b>absent</span><span><b>${T.st}</b>total strength</span>`;
+}
+$('#clsTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='a'){e.preventDefault();const ins=[...document.querySelectorAll('#clsTable input[data-f=a]:not(:disabled)')];const i=ins.indexOf(e.target);(ins[i+1]||e.target).focus();if(!ins[i+1])e.target.blur()}});
+$('#clsTable').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||!S.ready)return;const tr=e.target.closest('tr'),id=tr.dataset.id,c=S.d.classes.find(x=>x.id===id);if(!c)return;
+  const d=S.date,m=JSON.parse(JSON.stringify(clsFor(d)));const cur=m[id]||{st:c.strength,a:0,p:c.strength,r:''};
+  if(f==='a'){if(e.target.value===''&&!m[id])return;let v=parseInt(e.target.value,10);if(isNaN(v)||v<0)v=0;if(v>cur.st){v=cur.st;e.target.value=v}cur.a=v;cur.p=cur.st-v;
+    const cells=tr.querySelectorAll('td.n');cells[2].querySelector('b').textContent=cur.p;cells[3].textContent=pct(cur.p,cur.st)+'%'}else cur.r=e.target.value.trim();
+  m[id]=cur;pend.cls[d]=m;
+  const rows={};Object.keys(m).forEach(k=>rows[k]={st:m[k].st,a:m[k].a,r:m[k].r});
+  queue('cls|'+d,()=>api('saveClassDay',{date:d,rows}),()=>{if(pend.cls[d]===m)delete pend.cls[d]},700)});
+
+/* ---------- diary ---------- */
+let draft=null;
+function rDiary(){
+  const ed=$('#dEditor');if(needCampus(ed)){$('#clist').innerHTML='';return}
+  const cl=activeClasses();
+  if(!cl.length){ed.innerHTML='<div class="empty">No classes yet.</div>';$('#clist').innerHTML='';return}
+  if(!S.dClass||!cl.some(c=>c.id===S.dClass))S.dClass=cl[0].id;
+  $('#clist').innerHTML=cl.map(c=>{const x=diaryFor(S.date,c.id);const done=x&&(x.entries.length||x.note);return `<button data-c="${esc(c.id)}" aria-current="${c.id===S.dClass}"><span>${esc(clsName(c))}</span>${done?'<span class="ok" aria-label="uploaded">✓</span>':''}</button>`}).join('');
+  const c=cl.find(x=>x.id===S.dClass),key=S.date+'|'+c.id;
+  if(!draft||draft.key!==key||draft.clean){const x=diaryFor(S.date,c.id);draft={key,clean:true,entries:x?x.entries.map(e=>({...e})):[],note:x?x.note:'',by:x?x.by:'',at:x?x.at:''};if(!draft.entries.length)draft.entries=[{subject:'',teacher:'',classwork:'',homework:''}]}
+  const teachers=activeStaff().map(s=>`<option value="${esc(s.name)}">`).join('');
+  ed.innerHTML=`<div class="phead"><img src="logo.png" alt="" width="44" height="65"><div style="flex:1"><b>${esc(clsName(c))} · Daily diary</b><span>${esc(campusName(S.campusId))} · ${esc(fmtDay(S.date))}</span></div></div>
+  <datalist id="tl">${teachers}</datalist><datalist id="sl">${SUBJECTS.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <div class="ehead"><span>Subject</span><span>Teacher</span><span>Classwork</span><span>Homework</span><span></span></div>
+  <div id="erows">${draft.entries.map((e,i)=>`<div class="erow" data-i="${i}">
+    <input class="f" list="sl" data-k="subject" value="${esc(e.subject)}" placeholder="Subject" aria-label="Subject">
+    <input class="f" list="tl" data-k="teacher" value="${esc(e.teacher)}" placeholder="Teacher" aria-label="Teacher">
+    <button class="x" data-del="${i}" aria-label="Remove this subject">×</button>
+    <textarea class="f" data-k="classwork" placeholder="Classwork / topic taught today" aria-label="Classwork">${esc(e.classwork)}</textarea>
+    <textarea class="f" data-k="homework" placeholder="Homework" aria-label="Homework">${esc(e.homework)}</textarea></div>`).join('')}</div>
+  <div class="chips" aria-label="Quick add subject">${SUBJECTS.slice(0,9).map(s=>`<button data-add="${esc(s)}">+ ${esc(s)}</button>`).join('')}<button data-add="">+ Other</button></div>
+  <label style="font-weight:600;font-size:14px" for="dNote">Note for parents</label>
+  <textarea class="f" id="dNote" placeholder="e.g. Bring colour pencils tomorrow. Test on Friday.">${esc(draft.note)}</textarea>
+  <div class="dact"><button class="btn grn" id="dSave" ${S.ready?'':'disabled'}>Save diary</button><button class="btn" id="dPdf">⤓ PDF</button><button class="btn" id="dShare" hidden>Share</button><button class="btn" id="dCopy">Copy subjects from last diary</button></div>
+  <p class="note" id="dMeta">${draft.by?'Last saved by '+esc(draft.by)+' at '+esc(draft.at):'Not saved yet for this day.'}</p>`;
+  if(navigator.canShare)$('#dShare').hidden=false;
+}
+$('#clist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(draft&&!draft.clean)saveDiary(true);S.dClass=b.dataset.c;draft=null;rDiary()});
+$('#dEditor').addEventListener('input',e=>{if(!draft)return;const k=e.target.dataset.k;if(k){draft.entries[+e.target.closest('.erow').dataset.i][k]=e.target.value}else if(e.target.id==='dNote')draft.note=e.target.value;else return;draft.clean=false;
+  clearTimeout(timers.dAuto);timers.dAuto=setTimeout(()=>{delete timers.dAuto;saveDiary(true)},2500);status('Unsaved changes…')});
+$('#dEditor').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.add!=null){draft.entries=draft.entries.filter(x=>x.subject||x.classwork||x.homework);draft.entries.push({subject:t.dataset.add,teacher:'',classwork:'',homework:''});draft.clean=false;rDiary();const rs=document.querySelectorAll('.erow');const last=rs[rs.length-1];last&&last.querySelector(t.dataset.add?'[data-k=teacher]':'[data-k=subject]').focus()}
+  else if(t.dataset.del!=null){draft.entries.splice(+t.dataset.del,1);if(!draft.entries.length)draft.entries.push({subject:'',teacher:'',classwork:'',homework:''});draft.clean=false;rDiary()}
+  else if(t.id==='dSave')saveDiary(false);
+  else if(t.id==='dPdf')diaryPdf([S.dClass],'save');
+  else if(t.id==='dShare')diaryPdf([S.dClass],'share');
+  else if(t.id==='dCopy'){const ds=Object.keys(S.d.diary).filter(d=>d<S.date&&S.d.diary[d][S.dClass]).sort();const last=ds.length&&S.d.diary[ds[ds.length-1]][S.dClass];
+    if(!last){status('No earlier diary for this class this month');return}draft.entries=last.entries.map(x=>({subject:x.subject,teacher:x.teacher,classwork:'',homework:''}));draft.clean=false;rDiary()}});
+function saveDiary(auto){
+  if(!draft||!S.ready)return;clearTimeout(timers.dAuto);delete timers.dAuto;
+  const [d,cid]=draft.key.split('|');const entries=draft.entries.filter(x=>x.subject||x.classwork||x.homework).map(x=>({...x}));const note=draft.note;
+  const val={entries,note,by:S.me.name,at:'saving…'};pend.diary[draft.key]=val;const k=draft.key;draft.clean=true;
+  status('Saving diary…');
+  chain=chain.then(()=>api('saveDiary',{date:d,classId:cid,entries,note})).then(j=>{if(pend.diary[k]===val)delete pend.diary[k];if(draft&&draft.key===k)draft.clean=true;apply(j);status('Diary saved ✓')}).catch(err=>{if(draft&&draft.key===k)draft.clean=false;status('Diary not saved: '+err.message)});
+  if(!auto)render();else{const b=document.querySelector(`#clist [data-c="${CSS.escape(cid)}"]`);if(b&&!b.querySelector('.ok')&&(entries.length||note))b.insertAdjacentHTML('beforeend','<span class="ok">✓</span>')}
+}
+$('#pdfAll').onclick=()=>diaryPdf(activeClasses().map(c=>c.id),'save');
+
+let logoData=null;
+async function logo(){if(logoData)return logoData;const img=new Image();img.src='logo.png';await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);logoData={d:c.toDataURL('image/jpeg',.9),w:c.width,h:c.height};return logoData}
+async function diaryPdf(ids,mode){
+  if(draft&&!draft.clean)saveDiary(true);
+  if(!window.jspdf){status('PDF tools are still loading. Try again in a moment.');return}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const L=await logo();
+  const W=210,M=14;let first=true,count=0;
+  for(const id of ids){
+    const c=S.d.classes.find(x=>x.id===id);const x=id===S.dClass&&draft&&draft.key===S.date+'|'+id?{entries:draft.entries.filter(e=>e.subject||e.classwork||e.homework),note:draft.note}:diaryFor(S.date,id);
+    if(!x||!(x.entries.length||x.note)){if(ids.length>1)continue}
+    if(!first)doc.addPage();first=false;count++;
+    const lh=26,lw=lh*L.w/L.h;doc.addImage(L.d,'JPEG',M,10,lw,lh);
+    doc.setTextColor(40,58,138);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text(SCHOOL.toUpperCase(),M+lw+6,19);
+    doc.setTextColor(4,139,76);doc.setFontSize(10.5);doc.text(TAG.toUpperCase(),M+lw+6,25);
+    doc.setTextColor(60,66,90);doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text(campusName(S.campusId),M+lw+6,31.5);
+    doc.setFillColor(40,58,138);doc.rect(0,40,W,2.2,'F');doc.setFillColor(4,139,76);doc.rect(0,42.2,W,1.1,'F');
+    doc.setFillColor(238,241,251);doc.roundedRect(M,49,W-2*M,16,3,3,'F');
+    doc.setTextColor(40,58,138);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('DAILY DIARY',M+5,59);
+    doc.setFontSize(11.5);doc.setTextColor(21,26,48);doc.text('Class: '+clsName(c),W/2-10,55.5);doc.setFont('helvetica','normal');doc.text(fmtDay(S.date),W/2-10,61.5);
+    const body=(x?x.entries:[]).map((e,i)=>[i+1,e.subject,e.classwork,e.homework,e.teacher]);
+    doc.autoTable({startY:71,head:[['#','Subject','Classwork','Homework','Teacher']],body:body.length?body:[['','No subjects entered','','','']],margin:{left:M,right:M},
+      styles:{font:'helvetica',fontSize:10.5,cellPadding:3,valign:'top',lineColor:[225,229,239],lineWidth:.2,textColor:[21,26,48]},
+      headStyles:{fillColor:[40,58,138],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,248,252]},
+      columnStyles:{0:{cellWidth:8,halign:'center'},1:{cellWidth:30,fontStyle:'bold'},2:{cellWidth:52},3:{cellWidth:52},4:{cellWidth:'auto',textColor:[91,99,130]}}});
+    let y=doc.lastAutoTable.finalY+8;
+    if(x&&x.note){const lines=doc.splitTextToSize(x.note,W-2*M-10);const h=10+lines.length*5.2;if(y+h>262){doc.addPage();y=20}
+      doc.setFillColor(227,244,235);doc.roundedRect(M,y,W-2*M,h,3,3,'F');doc.setTextColor(4,139,76);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Note for parents',M+5,y+6.5);
+      doc.setTextColor(21,26,48);doc.setFont('helvetica','normal');doc.text(lines,M+5,y+12.5);y+=h+8}
+    if(y>255){doc.addPage()}
+    doc.setDrawColor(150);doc.setLineWidth(.3);doc.line(M,276,M+55,276);doc.line(W-M-55,276,W-M,276);
+    doc.setFontSize(9.5);doc.setTextColor(91,99,130);doc.text('Class Teacher',M,281);doc.text('Campus Head',W-M-55,281);
+    doc.setFontSize(8.5);doc.text(SCHOOL+' · '+campusName(S.campusId)+' · '+TAG,W/2,290,{align:'center'});
+  }
+  if(!count){status('No diary saved for '+(ids.length>1?'any class':'this class')+' on this day yet.');return}
+  const name=(ids.length>1?'Diary All Classes':'Diary '+clsName(S.d.classes.find(x=>x.id===ids[0])).replace(/[^\w ]+/g,' '))+' '+S.date+'.pdf';
+  if(mode==='share'){try{const f=new File([doc.output('blob')],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}}
+  doc.save(name);status('PDF downloaded');
+}
+
+/* ---------- reports ---------- */
+function monthDays(){const n=daysIn(S.month),o=[];for(let i=1;i<=n;i++){const d=S.month+'-'+pad(i);o.push({d,off:isSun(d)||!!holiday(d),h:holiday(d)})}return o}
+function teacherStats(){const days=monthDays(),t=today(),work=days.filter(x=>!x.off&&x.d<=t).length;
+  return {days,work,rows:activeStaff().concat((S.d?S.d.staff:[]).filter(s=>!s.active)).map(s=>{const c={P:0,A:0,SL:0,HD:0};const rem=[];days.forEach(x=>{const e=(staffFor(x.d))[s.id];if(e){c[e.s]++;if(e.r)rem.push(x.d.slice(8)+': '+e.r)}});
+    const md=c.P+c.A+c.SL+c.HD;return {s,c,rem,pct:md?Math.round((c.P+c.HD*.5)/md*100):null}}).filter(r=>r.s.active||Object.values(r.c).some(Boolean))}}
+function rReports(){
+  const el=$('#repTable');$('#mPick').value=S.month;$('#repTitle').textContent='Monthly reports · '+fmtMon(S.month);
+  document.querySelectorAll('.rtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===S.rep));
+  if(needCampus(el)){$('#repKp').innerHTML='';$('#repNote').textContent='';return}
+  if(!S.d){el.innerHTML='<tr><td class="note">Loading…</td></tr>';return}
+  if(S.rep==='t'){const {days,work,rows}=teacherStats();
+    const tot=rows.reduce((a,r)=>{for(const k in r.c)a[k]+=r.c[k];return a},{P:0,A:0,SL:0,HD:0});
+    $('#repKp').innerHTML=`<div class="card"><div class="lbl">Working days so far</div><b>${work}</b></div><div class="card"><div class="lbl">Absences</div><b>${tot.A}</b></div><div class="card"><div class="lbl">Sick leave days</div><b>${tot.SL}</b></div><div class="card"><div class="lbl">Half days</div><b>${tot.HD}</b></div>`;
+    el.innerHTML=`<thead><tr><th class="stk">Teacher</th><th class="n">%</th><th class="n">P</th><th class="n">A</th><th class="n">SL</th><th class="n">HD</th>${days.map(x=>`<th class="n" title="${esc(x.h)}">${+x.d.slice(8)}</th>`).join('')}<th>Remarks</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr><td class="stk"><b>${esc(r.s.name)}</b></td><td class="n"><b>${r.pct==null?'–':r.pct+'%'}</b></td><td class="n">${r.c.P}</td><td class="n">${r.c.A}</td><td class="n">${r.c.SL}</td><td class="n">${r.c.HD}</td>${days.map(x=>{const e=staffFor(x.d)[r.s.id];return `<td class="c ${e?e.s:x.off?'off':''}" title="${esc(e&&e.r||'')}">${e?e.s:x.off?(x.h?'H':'S'):''}</td>`}).join('')}<td style="white-space:normal;min-width:220px;font-size:13px">${esc(r.rem.join(' · '))}</td></tr>`).join('')+'</tbody>';
+    $('#repNote').textContent='P Present · A Absent · SL Sick leave · HD Half day · S Sunday · H Holiday. Attendance % = (present + half of half days) ÷ days marked; sick leave counts as not present.';}
+  else if(S.rep==='s'){const days=monthDays(),cl=activeClasses();let sumP=0,sumS=0,dn=0;
+    const rows=cl.map(c=>{let p=0,s=0,n=0;days.forEach(x=>{const r=clsFor(x.d)[c.id];if(r){p+=r.p;s+=r.st;n++}});sumP+=p;sumS+=s;dn+=n;return {c,p,s,n}});
+    $('#repKp').innerHTML=`<div class="card"><div class="lbl">Average student attendance</div><b>${sumS?pct(sumP,sumS)+'%':'–'}</b></div><div class="card"><div class="lbl">Total strength</div><b>${cl.reduce((a,c)=>a+c.strength,0)}</b></div><div class="card"><div class="lbl">Class-days recorded</div><b>${dn}</b></div>`;
+    el.innerHTML=`<thead><tr><th class="stk">Class</th><th class="n">Strength</th><th class="n">Avg %</th><th class="n">Days</th>${days.map(x=>`<th class="n">${+x.d.slice(8)}</th>`).join('')}</tr></thead><tbody>`+
+      rows.map(r=>`<tr><td class="stk"><b>${esc(clsName(r.c))}</b></td><td class="n">${r.c.strength}</td><td class="n"><b>${r.s?pct(r.p,r.s)+'%':'–'}</b></td><td class="n">${r.n}</td>${days.map(x=>{const v=clsFor(x.d)[r.c.id];return `<td class="n ${x.off?'c off':''}" title="${esc(v&&v.r||'')}">${v?v.p:x.off?'·':''}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+    $('#repNote').textContent='Each day shows the number of students present. Hover or long-press a number to see its remark.';}
+  else{const days=monthDays().filter(x=>!x.off),cl=activeClasses();let done=0,tot=0;
+    const rows=cl.map(c=>{let n=0;days.forEach(x=>{if(x.d<=today()){tot++;const y=diaryFor(x.d,c.id);if(y&&(y.entries.length||y.note)){n++;done++}}});return {c,n}});
+    $('#repKp').innerHTML=`<div class="card"><div class="lbl">Diaries uploaded</div><b>${done} / ${tot}</b><div class="meter"><i style="width:${pct(done,tot)}%"></i></div></div>`;
+    el.innerHTML=`<thead><tr><th class="stk">Class</th><th class="n">Uploaded</th>${days.map(x=>`<th class="n">${+x.d.slice(8)}</th>`).join('')}</tr></thead><tbody>`+
+      rows.map(r=>`<tr><td class="stk"><b>${esc(clsName(r.c))}</b></td><td class="n">${r.n}</td>${days.map(x=>{const y=diaryFor(x.d,r.c.id);return `<td class="c ${y?'P':''}">${y?'✓':x.d<=today()?'<span style="color:var(--red)">✗</span>':''}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+    $('#repNote').textContent='Working days only. To print any day\'s diaries, pick that date at the top and use Daily diary → All classes (PDF).';}
+}
+document.querySelector('.rtabs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.rep=b.dataset.r;rReports()}});
+$('#mPick').onchange=e=>{if(e.target.value){const m=e.target.value;setDate(m===today().slice(0,7)?today():m+'-01')}};
+$('#xlsx').onclick=()=>{
+  if(!S.d||!window.XLSX){status('Please wait a moment and try again.');return}
+  const wb=XLSX.utils.book_new(),head=[[SCHOOL+' — '+campusName(S.campusId)],[]];
+  const {days,work,rows}=teacherStats();
+  const t=XLSX.utils.aoa_to_sheet([...head,['Teachers attendance register: '+fmtMon(S.month)],['Working days so far',work],[],['S.No','Teacher','Designation','Attendance %','Present','Absent','Sick leave','Half day',...days.map(x=>+x.d.slice(8)),'Remarks'],
+    ...rows.map((r,i)=>[i+1,r.s.name,r.s.designation,r.pct==null?'':r.pct+'%',r.c.P,r.c.A,r.c.SL,r.c.HD,...days.map(x=>{const e=staffFor(x.d)[r.s.id];return e?e.s:x.off?(x.h?'H':'S'):''}),r.rem.join('; ')])]);
+  t['!cols']=[{wch:5},{wch:24},{wch:16},{wch:12},{wch:8},{wch:8},{wch:10},{wch:9},...days.map(()=>({wch:4})),{wch:50}];XLSX.utils.book_append_sheet(wb,t,'Teachers');
+  const cl=activeClasses();
+  const s=XLSX.utils.aoa_to_sheet([...head,['Student attendance (present count): '+fmtMon(S.month)],[],['Class','Strength','Average %',...days.map(x=>+x.d.slice(8))],
+    ...cl.map(c=>{let p=0,st=0;const cells=days.map(x=>{const r=clsFor(x.d)[c.id];if(r){p+=r.p;st+=r.st;return r.p}return x.off?'-':''});return [clsName(c),c.strength,st?pct(p,st)+'%':'',...cells]})]);
+  s['!cols']=[{wch:22},{wch:9},{wch:10},...days.map(()=>({wch:4}))];XLSX.utils.book_append_sheet(wb,s,'Students');
+  const rem=[['Date','Class','Strength','Present','Absent','Remarks']];days.forEach(x=>{const m=clsFor(x.d);cl.forEach(c=>{const r=m[c.id];if(r)rem.push([x.d,clsName(c),r.st,r.p,r.a,r.r])})});
+  const r=XLSX.utils.aoa_to_sheet(rem);r['!cols']=[{wch:12},{wch:22},{wch:9},{wch:8},{wch:8},{wch:50}];XLSX.utils.book_append_sheet(wb,r,'Student daily');
+  const dl=[['Date','Class','Subject','Teacher','Classwork','Homework','Note for parents','Saved by']];days.forEach(x=>cl.forEach(c=>{const y=diaryFor(x.d,c.id);if(y){(y.entries.length?y.entries:[{}]).forEach((e,i)=>dl.push([x.d,clsName(c),e.subject||'',e.teacher||'',e.classwork||'',e.homework||'',i?'':y.note,i?'':y.by]))}}));
+  const dd=XLSX.utils.aoa_to_sheet(dl);dd['!cols']=[{wch:12},{wch:20},{wch:16},{wch:20},{wch:40},{wch:40},{wch:40},{wch:22}];XLSX.utils.book_append_sheet(wb,dd,'Diary');
+  XLSX.writeFile(wb,'Nexus '+campusName(S.campusId)+' '+fmtMon(S.month)+'.xlsx');
+};
+
+/* ---------- settings ---------- */
+function rSettings(){
+  const admin=isAdmin();
+  $('#setHol').hidden=!admin;$('#setUsers').hidden=!admin;
+  if(admin){rHol();rUsers()}
+  if(!S.campusId){$('#setClasses').innerHTML='<h3>Classes and sections</h3><div class="empty">Choose a campus at the top.</div>';$('#setStaff').innerHTML='<h3>Teachers</h3><div class="empty">Choose a campus at the top.</div>';return}
+  if(!S.d)return;
+  const cl=[...S.d.classes].sort((a,b)=>(!a.active)-(!b.active)||a.order-b.order);
+  $('#setClasses').innerHTML=`<h3>Classes, sections and strength</h3>
+  <form class="addf" id="addCls"><input class="f" id="ncName" list="cnames" placeholder="Class, e.g. Class 5" required aria-label="Class"><input class="f" id="ncSec" placeholder="Section, e.g. B" style="flex:0 1 120px" aria-label="Section"><button class="btn pri">Add</button></form>
+  <datalist id="cnames">${['Play Group','Nursery','KG','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10 (Matric)'].map(n=>`<option value="${n}">`).join('')}</datalist>
+  <p class="note" style="margin-top:0">Type a section (A, B, Blue…) next to a class, or add the same class again with another section. Strength is the total students in that classroom.</p>
+  ${cl.map(c=>`<div class="li ${c.active?'':'off'}" data-id="${esc(c.id)}"><div class="g"><b>${esc(c.name)}</b>${c.active?'':'<span>removed</span>'}</div>
+   ${c.active?`<label class="note">Section <input data-f="section" value="${esc(c.section)}" style="width:70px" aria-label="Section of ${esc(c.name)}"></label><label class="note">Strength <input data-f="strength" type="number" inputmode="numeric" min="0" value="${c.strength}" style="width:80px" aria-label="Strength of ${esc(c.name)}"></label><button data-a="up" aria-label="Move up">↑</button><button data-a="off">Remove</button>`:'<button data-a="on">Restore</button>'}</div>`).join('')}`;
+  const st=[...S.d.staff].sort((a,b)=>(!a.active)-(!b.active)||a.order-b.order);
+  $('#setStaff').innerHTML=`<h3>Teachers and staff</h3>
+  <form class="addf" id="addStf"><input class="f" id="nsName" placeholder="Full name" required aria-label="Name"><input class="f" id="nsDes" placeholder="Designation / subject" aria-label="Designation"><button class="btn pri">Add</button></form>
+  ${st.length?st.map(s=>`<div class="li ${s.active?'':'off'}" data-id="${esc(s.id)}"><div class="g"><b>${esc(s.name)}</b><span>${esc(s.designation)}${s.active?'':' · removed'}</span></div>
+   ${s.active?'<button data-a="up" aria-label="Move up">↑</button><button data-a="edit">Edit</button><button data-a="off">Remove</button>':'<button data-a="on">Restore</button>'}</div>`).join(''):'<p class="note">No teachers yet.</p>'}
+  <p class="note">Removing a teacher keeps their past attendance in reports.</p>`;
+}
+function rHol(){const h=Object.entries((S.d&&S.d.holidays)||(S.ov&&S.ov.holidays)||{}).sort();
+  $('#setHol').innerHTML=`<h3>Holidays (all campuses)</h3><form class="addf" id="addHol"><input class="f" type="date" id="hd" required aria-label="Date" style="flex:0 1 170px"><input class="f" id="hn" placeholder="Holiday name" required aria-label="Holiday name"><button class="btn pri">Add</button></form>
+  ${h.map(([d,n])=>`<div class="li" data-d="${esc(d)}"><div class="g"><b>${esc(n)}</b><span>${esc(fmtDay(d))}</span></div><button data-a="del">Delete</button></div>`).join('')||'<p class="note">None yet.</p>'}<p class="note">Sundays are treated as off days automatically.</p>`}
+let usersCache=null,shownPw=null;
+async function rUsers(){
+  const el=$('#setUsers');
+  const draw=()=>{el.innerHTML=`<h3>Campus logins</h3><p class="note" style="margin-top:0">Each campus head sees only their own campus. Resetting a password logs that person out on every device.</p>
+    ${(usersCache||[]).map(u=>`<div class="li"><div class="g"><b>${esc(u.username)}</b><span>${esc(u.campus)}</span></div>${u.username===S.me.username?'<span class="note">you</span>':`<button data-reset="${esc(u.username)}">Reset password</button>`}
+    ${shownPw&&shownPw.u===u.username?`<div style="flex-basis:100%">New password: <span class="secret">${esc(shownPw.p)}</span><div class="note">Give this to the campus head now; it will not be shown again.</div></div>`:''}</div>`).join('')||'<p class="note">Loading…</p>'}`};
+  draw();if(!usersCache){try{usersCache=(await api('users')).users;draw()}catch(e){}}
+}
+$('#setUsers').addEventListener('click',async e=>{const b=e.target.closest('[data-reset]');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to confirm';setTimeout(()=>{b.dataset.sure='';b.textContent='Reset password'},4000);return}
+  b.disabled=true;try{const r=await api('resetPassword',{username:b.dataset.reset});shownPw={u:r.username,p:r.password};rUsers()}catch(err){status(err.message);b.disabled=false}});
+async function act(action,extra){if(document.activeElement)document.activeElement.blur();status('Saving…');try{apply(await api(action,extra));status('Saved ✓');return true}catch(e){status('Not saved: '+e.message);return false}}
+$('#setClasses').addEventListener('submit',async e=>{if(e.target.id!=='addCls')return;e.preventDefault();if(await act('addClass',{name:$('#ncName').value,section:$('#ncSec').value})){}});
+$('#setClasses').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('.li').dataset.id;act('updateClass',{id,fields:{[f]:f==='strength'?Math.max(0,parseInt(e.target.value,10)||0):e.target.value}})});
+$('#setClasses').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.li').dataset.id,a=b.dataset.a;
+  if(a==='off')act('updateClass',{id,fields:{active:false}});else if(a==='on')act('updateClass',{id,fields:{active:true}});
+  else if(a==='up'){const l=activeClasses(),i=l.findIndex(c=>c.id===id);if(i>0){[l[i-1],l[i]]=[l[i],l[i-1]];act('reorderClasses',{ids:l.map(c=>c.id)})}}});
+$('#setStaff').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='addStf'){await act('addStaff',{name:$('#nsName').value,designation:$('#nsDes').value})}
+  else if(e.target.dataset.edit){const [n,d]=e.target.querySelectorAll('input');act('updateStaff',{id:e.target.dataset.edit,fields:{name:n.value,designation:d.value}})}});
+$('#setStaff').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const li=b.closest('.li'),id=li.dataset.id,a=b.dataset.a,s=S.d.staff.find(x=>x.id===id);
+  if(a==='off')act('updateStaff',{id,fields:{active:false}});else if(a==='on')act('updateStaff',{id,fields:{active:true}});
+  else if(a==='edit'){li.innerHTML=`<form class="addf" data-edit="${esc(id)}" style="flex:1;margin:0"><input class="f" value="${esc(s.name)}" required aria-label="Name"><input class="f" value="${esc(s.designation)}" aria-label="Designation"><button class="btn pri">Save</button></form>`;li.querySelector('input').focus()}
+  else if(a==='up'){const l=activeStaff(),i=l.findIndex(x=>x.id===id);if(i>0){[l[i-1],l[i]]=[l[i],l[i-1]];act('reorderStaff',{ids:l.map(x=>x.id)})}}});
+$('#setHol').addEventListener('submit',async e=>{e.preventDefault();if(await act('addHoliday',{date:$('#hd').value,name:$('#hn').value}))loadOverview(true)});
+$('#setHol').addEventListener('click',e=>{const b=e.target.closest('[data-a=del]');if(b)act('deleteHoliday',{date:b.closest('.li').dataset.d}).then(()=>loadOverview(true))});
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();$('#pwMsg').textContent='Saving…';try{await api('changePassword',{oldPassword:$('#pwOld').value,newPassword:$('#pwNew').value});$('#pwMsg').textContent='Password changed ✓';$('#pwOld').value=$('#pwNew').value=''}catch(err){$('#pwMsg').textContent=err.message}});
+
+/* ---------- install and offline ---------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').hidden=false});
+$('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#install').hidden=true};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.token&&!Object.keys(timers).length)load()});
+window.addEventListener('beforeunload',e=>{if(Object.keys(timers).length||(draft&&!draft.clean)){e.preventDefault();e.returnValue=''}});
+
+start();
+}
+</script>
+</body>
+</html>
