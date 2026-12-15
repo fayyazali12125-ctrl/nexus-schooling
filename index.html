@@ -61,7 +61,7 @@ textarea.f{min-height:64px;resize:vertical}
   <div class="lg">
     <img src="logo-full.png" alt="Nexus — A Caring Institution" width="120" height="182">
     <h1>Nexus Schooling System</h1>
-    <div class="tag">Staff Attendance &amp; Daily Diary</div>
+    <div class="tag">School Management System</div>
     <form id="lgForm">
       <label for="lgUser">Username</label>
       <input class="f" id="lgUser" autocomplete="username" autocapitalize="none" required>
@@ -95,6 +95,7 @@ header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:260px
 .tabs a{flex:none;color:rgba(255,255,255,.78);text-decoration:none;font-weight:600;padding:11px 15px;border-radius:12px 12px 0 0;font-size:15px}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #status{font-size:13px;opacity:.85;min-height:18px}
+.datebar.nodate>:not(#status){display:none}
 @media(max-width:600px){.bar{flex-wrap:nowrap;gap:10px;padding-top:10px;padding-bottom:10px}.tile{width:38px;height:48px}.tile img{width:30px}.brand b{font-size:15px}.brand span{font-size:12px}
  .who{flex-wrap:nowrap;gap:6px}.who .btn{padding:0 10px;font-size:14px}.who select{max-width:130px;font-size:14px}.bar .sp{display:none}.brand{flex:1}
  .datebar{gap:6px}.datebar .dl{display:none}.datebar input{flex:1;min-width:0}#status{flex-basis:100%;order:9}
@@ -122,7 +123,7 @@ header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:260px
     <span id="status" role="status"></span>
   </div>
   <nav class="wrap tabs" aria-label="Sections">
-    <a href="#home">Dashboard</a><a href="#teachers">Teachers</a><a href="#students">Students</a><a href="#diary">Daily diary</a><a href="#reports">Monthly reports</a><a href="#settings">Settings</a>
+    <a href="#home">Dashboard</a><a href="#teachers">Teachers</a><a href="#students">Students</a><a href="#diary">Daily diary</a><a href="#fees">Fees</a><a href="#reports">Monthly reports</a><a href="#settings">Settings</a>
   </nav>
 </header>
 
@@ -295,12 +296,14 @@ header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:260px
     </div>
   </div>
 </section>
+<section data-v="fees" hidden><div id="feeRoot"></div></section>
 </main>
 </div>
 
 <script src="jspdf.umd.min.js" defer></script>
 <script src="jspdf.plugin.autotable.min.js" defer></script>
 <script src="xlsx.mini.min.js" defer></script>
+<script src="fees.js" defer></script>
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbyf7_VjK8kkBRT6NRCYoxGLJoN5_I1703zyQRm_XTf0JM7v6OvCLsahiemqzFu3z4u3/exec';
@@ -388,17 +391,18 @@ function start(){
 $('#campusSel').onchange=e=>{S.campusId=e.target.value;store.set('nx.campus',S.campusId);S.d=null;S.dClass='';load();route()};
 
 /* ---------- routing and dates ---------- */
-const VIEWS=['home','teachers','students','diary','reports','settings'];
+const VIEWS=['home','teachers','students','diary','fees','reports','settings'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   document.querySelectorAll('section[data-v]').forEach(s=>s.hidden=s.dataset.v!==v);
+  $('.datebar').classList.toggle('nodate',v==='fees');
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   render();
 }
 function setDate(d){if(!d)return;S.date=d;const m=d.slice(0,7);if(m!==S.month){S.month=m;load()}else if(isAdmin())loadOverview(true);render()}
 $('#dPrev').onclick=()=>setDate(addDays(S.date,-1));$('#dNext').onclick=()=>setDate(addDays(S.date,1));$('#dToday').onclick=()=>setDate(today());
 $('#dPick').onchange=e=>setDate(e.target.value);
-$('#refresh').onclick=()=>load();
+$('#refresh').onclick=()=>{load();if(location.hash==='#fees'&&window.NXF)NXF.refresh()};
 window.addEventListener('hashchange',route);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(deferRender)render()},0));
 
@@ -411,7 +415,7 @@ function render(){
   $('#campusName').textContent=S.campusId?campusName(S.campusId):'All campuses';
   $('#dateLabel').textContent=S.date===today()?'Today':fmtShort(S.date);$('#dPick').value=S.date;
   const v=location.hash.slice(1)||'home';
-  ({home:rHome,teachers:rTeachers,students:rStudents,diary:rDiary,reports:rReports,settings:rSettings}[v]||rHome)();
+  ({home:rHome,teachers:rTeachers,students:rStudents,diary:rDiary,fees:()=>window.NXF&&NXF.render(),reports:rReports,settings:rSettings}[v]||rHome)();
 }
 const needCampus=el=>{if(S.campusId)return false;el.innerHTML='<div class="empty"><b>Choose a campus</b><br>Use the campus list at the top to open one campus.</div>';return true};
 const offBanner=d=>holiday(d)?'Holiday: '+holiday(d):isSun(d)?'Sunday':'';
@@ -428,12 +432,13 @@ function rHome(){
   let str=0,est=0,pr=0,cm2=0;cl.forEach(c=>{const r=cm[c.id];if(r){cm2++;est+=r.st;str+=r.st;pr+=r.p}else str+=c.strength});
   $('#kS').textContent=cm2?pr+' / '+est:'–';$('#kSs').textContent=cl.length?cm2+' of '+cl.length+' classes entered'+(cm2?' · '+pct(pr,est)+'% present':'')+' · total strength '+str:'Add classes in Settings';$('#kSm').style.width=pct(pr,est)+'%';
   const dd=cl.filter(c=>{const x=diaryFor(S.date,c.id);return x&&(x.entries.length||x.note)}).length;
-  $('#kD').textContent=dd+' / '+cl.length;$('#kDs').textContent=dd<cl.length?(cl.length-dd)+' classes still to upload':'All classes done';$('#kDm').style.width=pct(dd,cl.length)+'%';
+  $('#kD').textContent=dd+' / '+cl.length;$('#kDs').textContent=dd<cl.length?(cl.length-dd)+(cl.length-dd===1?' class':' classes')+' still to upload':'All classes done';$('#kDm').style.width=pct(dd,cl.length)+'%';
   const items=[];
   if(!st.length)items.push(['Add your teachers','#settings']);else if(mk<st.length)items.push(['Mark '+(st.length-mk)+' teacher'+(st.length-mk>1?'s':''),'#teachers']);
-  if(cl.some(c=>!c.strength))items.push(['Set student strength for '+cl.filter(c=>!c.strength).length+' classes','#settings']);
-  if(cm2<cl.length)items.push(['Enter absentees for '+(cl.length-cm2)+' classes','#students']);
-  if(dd<cl.length)items.push(['Upload diary for '+(cl.length-dd)+' classes','#diary']);
+  const pl=n=>n+(n===1?' class':' classes');
+  if(cl.some(c=>!c.strength))items.push(['Set student strength for '+pl(cl.filter(c=>!c.strength).length),'#settings']);
+  if(cm2<cl.length)items.push(['Enter absentees for '+pl(cl.length-cm2),'#students']);
+  if(dd<cl.length)items.push(['Upload diary for '+pl(cl.length-dd),'#diary']);
   $('#todo').innerHTML='<h3 style="font-size:19px;margin-bottom:8px">'+(items.length?'To do for '+esc(S.date===today()?'today':fmtShort(S.date)):'Everything is done for '+esc(S.date===today()?'today':fmtShort(S.date))+' ✓')+'</h3>'+items.map(([t,h])=>`<a class="btn" style="margin:4px 6px 4px 0" href="${h}">${esc(t)} →</a>`).join('');
 }
 function rOverview(){
@@ -689,6 +694,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.token&&!Object.keys(timers).length)load()});
 window.addEventListener('beforeunload',e=>{if(Object.keys(timers).length||(draft&&!draft.clean)){e.preventDefault();e.returnValue=''}});
 
+window.NX={S,$,esc,api,status,isAdmin,campusName,logo,today,store,SCHOOL,TAG};
 start();
 }
 </script>

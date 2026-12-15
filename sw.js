@@ -1,5 +1,5 @@
-const CACHE='nexus-v1';
-const SHELL=['./','index.html','manifest.json','logo.png','logo-full.png','icon-192.png','icon-512.png','jspdf.umd.min.js','jspdf.plugin.autotable.min.js','xlsx.mini.min.js'];
+const CACHE='nexus-v2';
+const SHELL=['./','index.html','manifest.json','logo.png','logo-full.png','icon-192.png','icon-512.png','jspdf.umd.min.js','jspdf.plugin.autotable.min.js','xlsx.mini.min.js','fees.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
